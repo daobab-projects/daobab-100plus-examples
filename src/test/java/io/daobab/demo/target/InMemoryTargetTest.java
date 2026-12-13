@@ -3,6 +3,7 @@ package io.daobab.demo.target;
 import io.daobab.demo.dao.Lang;
 import io.daobab.demo.dao.SakilaDataBase;
 import io.daobab.demo.dao.SakilaTables;
+import io.daobab.demo.dao.table.Category;
 import io.daobab.demo.dao.table.Film;
 import io.daobab.statement.function.FunctionWhispererBuffer;
 import io.daobab.target.buffer.single.Entities;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -25,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * the database may be run against it, and they are answered in memory, without a single SQL statement.
  * <p>
  * Every test runs a query against the database and the same one against the buffer, and expects the same answer.
+ * The insert, update and delete queries change the buffer only - never the database.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class InMemoryTargetTest implements SakilaTables, FunctionWhispererBuffer {
@@ -190,5 +193,40 @@ class InMemoryTargetTest implements SakilaTables, FunctionWhispererBuffer {
         //and the list works with the streams as well
         List<String> titles = films.stream().map(Film::getTitle).toList();
         assertEquals(6, titles.size());
+    }
+
+    @Test
+    void anInsertQuery() {
+        Entities<Category> categories = db.findAll(tabCategory).copy();
+        Integer greatest = db.select(tabCategory.colCategoryId()).orderDescBy(tabCategory.colCategoryId()).findFirst().orElseThrow();
+
+        //CATEGORY_ID comes of the sequence CATEGORY_SEQ: in the buffer it is the greatest key plus one
+        Category inserted = categories.insert(new Category().setName("Western")).execute();
+        categories.insertAll(List.of(new Category().setName("Musical"), new Category().setName("Noir")));
+
+        assertEquals(greatest + 1, inserted.getCategoryId());
+        assertEquals(List.of("Western", "Musical", "Noir"), categories.select(tabCategory.colName())
+                .whereGreater(tabCategory.colCategoryId(), greatest)
+                .findMany());
+        assertTrue(db.select(tabCategory).whereEqual(tabCategory.colName(), "Western").findMany().isEmpty());
+    }
+
+    @Test
+    void anUpdateQuery() {
+        Entities<Film> films = db.findAll(tabFilm).copy();
+
+        //one column of the entities of the WHERE...
+        int updated = films.update(tabFilm.colRentalRate(), new BigDecimal("0.50"))
+                .whereLess(tabFilm.colFilmId(), 11)
+                .execute();
+        //...or a whole entity, found by its primary key
+        Film film = films.findOneByPk(tabFilm, 20);
+        films.update(film.setTitle("RENAMED IN MEMORY")).execute();
+
+        assertEquals(10, updated);
+        assertEquals(10, films.select(tabFilm.colFilmId()).whereEqual(tabFilm.colRentalRate(), new BigDecimal("0.50")).findMany().size());
+        assertEquals("RENAMED IN MEMORY", films.findOneByPk(tabFilm, 20).getTitle());
+        //an entity is immutable: the one read before the update, and the database, are as they were
+        assertEquals(db.findOneByPk(tabFilm, 20).getTitle(), film.getTitle());
     }
 }
