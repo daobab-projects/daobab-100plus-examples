@@ -3,6 +3,7 @@ package io.daobab.demo.target;
 import io.daobab.demo.dao.Lang;
 import io.daobab.demo.dao.SakilaDataBase;
 import io.daobab.demo.dao.SakilaTables;
+import io.daobab.demo.dao.table.Category;
 import io.daobab.demo.dao.table.Film;
 import io.daobab.demo.dao.table.Rental;
 import io.daobab.target.buffer.nonheap.NonHeapEntities;
@@ -27,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * become entities again only when a query returns them. A large buffer costs the garbage collector nothing.
  * <p>
  * It answers the same queries as the database and as a buffer on the heap - the tests compare the answers.
- * It is read-only for the queries: rows are added and removed through its list-like methods.
+ * Its rows are changed by the insert, delete and update queries, as well as by its list-like methods.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class NonHeapTargetTest implements SakilaTables {
@@ -161,5 +162,67 @@ class NonHeapTargetTest implements SakilaTables {
         films.remove(0);
         List<Integer> ids = films.select(tabFilm.colFilmId()).orderAscBy(tabFilm.colFilmId()).findMany();
         assertEquals(List.of(2, 3, 100_001), ids);
+    }
+
+    @Test
+    void aDeleteQuery() {
+        NonHeapEntities<Film> films = db.findAll(tabFilm).toNonHeap();
+        int rated = db.select(tabFilm.colFilmId()).whereEqual(tabFilm.colRating(), "NC-17").findMany().size();
+
+        //the rows of the WHERE are removed from the buffer - the database keeps them
+        int deleted = films.delete(tabFilm).whereEqual(tabFilm.colRating(), "NC-17").execute();
+
+        assertEquals(rated, deleted);
+        assertEquals(1000 - rated, films.size());
+        assertTrue(films.select(tabFilm.colFilmId()).whereEqual(tabFilm.colRating(), "NC-17").findMany().isEmpty());
+        assertEquals(rated, db.select(tabFilm.colFilmId()).whereEqual(tabFilm.colRating(), "NC-17").findMany().size());
+    }
+
+    @Test
+    void anUpdateQuery() {
+        NonHeapEntities<Film> films = db.findAll(tabFilm).toNonHeap();
+
+        //one column of the rows of the WHERE...
+        int updated = films.update(tabFilm.colRentalRate(), new BigDecimal("0.50"))
+                .whereLess(tabFilm.colFilmId(), 11)
+                .execute();
+        //...or a whole entity, found by its primary key
+        Film film = films.select(tabFilm).whereEqual(tabFilm.colFilmId(), 20).findOne();
+        films.update(film.setTitle("RENAMED OFF THE HEAP")).execute();
+
+        assertEquals(10, updated);
+        assertEquals(10, films.select(tabFilm.colFilmId()).whereEqual(tabFilm.colRentalRate(), new BigDecimal("0.50")).findMany().size());
+        assertEquals("RENAMED OFF THE HEAP", films.select(tabFilm.colTitle()).whereEqual(tabFilm.colFilmId(), 20).findOne());
+        //the database is not changed
+        assertEquals(db.findOneByPk(tabFilm, 20).getTitle(), db.findAll(tabFilm).toNonHeap().select(tabFilm.colTitle()).whereEqual(tabFilm.colFilmId(), 20).findOne());
+    }
+
+    @Test
+    void anInsertQuery() {
+        NonHeapEntities<Category> categories = db.findAll(tabCategory).toNonHeap();
+        Integer greatest = db.select(tabCategory.colCategoryId()).orderDescBy(tabCategory.colCategoryId()).findFirst().orElseThrow();
+
+        //CATEGORY_ID comes of the sequence CATEGORY_SEQ: in the buffer it is the greatest key plus one
+        Category inserted = categories.insert(new Category().setName("Western")).execute();
+        //several at once
+        categories.insertAll(List.of(new Category().setName("Musical"), new Category().setName("Noir")));
+
+        assertEquals(greatest + 1, inserted.getCategoryId());
+        assertEquals(List.of("Western", "Musical", "Noir"), categories.select(tabCategory.colName())
+                .whereGreater(tabCategory.colCategoryId(), greatest)
+                .orderAscBy(tabCategory.colCategoryId())
+                .findMany());
+        //the database is not changed
+        assertTrue(db.select(tabCategory).whereEqual(tabCategory.colName(), "Western").findMany().isEmpty());
+    }
+
+    @Test
+    void anInsertOfAnEntityWithItsKey() {
+        NonHeapEntities<Rental> rentals = db.select(tabRental).whereLess(tabRental.colID(), new BigDecimal(100)).toNonHeap();
+
+        //RENTAL_ID comes of a generator of the database: an entity with its key is inserted as it is
+        rentals.insert(new Rental().setRentalId(new BigDecimal(1_000_000)).setCustomerId(1)).execute();
+
+        assertEquals(1, rentals.select(tabRental.colCustomerId()).whereEqual(tabRental.colID(), new BigDecimal(1_000_000)).findOne());
     }
 }
