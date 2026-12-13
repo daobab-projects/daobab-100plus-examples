@@ -23,8 +23,10 @@ public class FunctionSumRows extends ServiceBase<List<BigDecimal>> implements Fu
 
     @Override
     public List<BigDecimal> call() {
+        //sumRows adds up the columns of each row (RENTAL_RATE + REPLACEMENT_COST) - it is no aggregate,
+        //so it is not grouped
         return db.select(sumRows(tabFilm.colRentalRate(), tabFilm.colReplacementCost()).cast(BigDecimal.class))
-                .groupBy(tabFilm.colLanguageId())
+                .whereLess(tabFilm.colFilmId(), 10)
                 .findMany();
     }
 

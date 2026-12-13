@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 
 @SuppressWarnings({"rawtypes", "unused"})
-@TableInformation(name = "RENTAL")
+@TableInformation(name = "RENTAL", idGenerator = IdGeneratorType.GENERATOR)
 public class Rental extends Table<Rental> implements
 	RentalId<Rental>,
 	RentalDate<Rental>,

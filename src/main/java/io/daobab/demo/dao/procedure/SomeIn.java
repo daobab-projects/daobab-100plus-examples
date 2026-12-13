@@ -1,13 +1,13 @@
 package io.daobab.demo.dao.procedure;
 
 import io.daobab.model.ProcedureParameters;
-import io.daobab.model.dummy.DummyColumnTemplate;
 
 public class SomeIn extends ProcedureParameters {
 
 
     public SomeIn(String test, Integer age) {
-        super(DummyColumnTemplate.dummyColumn("test", String.class), DummyColumnTemplate.dummyColumn("age", Integer.class));
+        //two parameters, specified below: passing the columns to super() as well specified each of them twice
+        super(2);
         specifyValue(1, "test", String.class);
         specifyValue(2, "age", Integer.class);
         setTest(test);
@@ -23,7 +23,7 @@ public class SomeIn extends ProcedureParameters {
         setValue(1, test);
     }
 
-    public String getAge() {
+    public Integer getAge() {
         return getValue("age");
     }
 

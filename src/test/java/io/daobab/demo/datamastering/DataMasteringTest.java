@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  * This example refers to the DataMastering test created by Cris Simpkins (https://chris.simpkins.org/)
  * https://github.com/dr-cs/databases/blob/master/exercises/sakila-queries-answers.sql
  */
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @SuppressWarnings("java:S2699")
 class DataMasteringTest implements SakilaTables, FunctionWhispererMySql, ParserGeneral {
 

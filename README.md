@@ -2,6 +2,8 @@
 
 Over 100 Daobab ORM examples, ready to instant use.
 
+Built for Daobab 1.8.3, Java 21 and Spring Boot 4.
+
 #How to run?
 A few ways:
 1. Go to the specific example and run the main method inside the class.
@@ -13,13 +15,13 @@ Along with application, a dedicated H2 database instance is created and fulfille
 You may connect to the database browser right here: http://localhost:9000/h2
 
 #How to run the remote server examples?
-In order to run the remote server examples, just run the application instance via DemoApplication class to create a remove server.
-After this, the examples related to the remote querying should be fine.
-You may run them by the internal main method for example.
+The remote examples query the endpoint (/export/db) served by the running application itself, on the port it listens on.
+Run them through DemoApplication or by their main method - both start the web server. The tests start it on a random port.
 
 #Running on a Mac or Linux?
 By default, the project is designed to work withing a Windows environment.
 To change it, please modify the key <b>spring.datasource.url</b> into the application.properties file, so that the path would be correct.
+Keep its MODE=MySQL part: some examples show MySQL statements (REPLACE INTO, INSERT ... ON DUPLICATE KEY UPDATE).
 
 #Problems during the H2 startup?
 Try to remove the previous h2 database file (C:/temp/daobab/daobab.mv.db by default).
