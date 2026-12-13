@@ -29,3 +29,15 @@ The new one will be created. Most likely the previous version is not compatible 
 
 #Enjoy Daobab
 For any information, please visit http://www.daobab.io
+
+#How to run the performance tests?
+QueryPerformanceTest (src/test/java/io/daobab/demo/performance) runs the same queries over the same films four ways:
+a Java stream, Entities (the buffer on the heap), Entities with indexes and NoHeap (the rows off the heap). It checks
+that the four give the same answer and logs the median times as a table. The default build skips it; run it with:
+
+    mvn test -Pperformance
+    mvn test -Pperformance -Dperf.copies=500 -Dperf.runs=20
+
+perf.copies - the copies of the 1000 films of the database (100 by default), perf.warmup and perf.runs - the runs
+before and the runs measured (3 and 10 by default).
+

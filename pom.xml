@@ -19,6 +19,9 @@
 		<!-- daobab-core 1.8.3 is built for Java 21 -->
 		<java.version>21</java.version>
 		<daobab.version>1.8.3</daobab.version>
+		<!-- the performance tests run only with the profile 'performance' (mvn test -Pperformance) -->
+		<test.groups></test.groups>
+		<test.excludedGroups>performance</test.excludedGroups>
 	</properties>
 
 	<developers>
@@ -82,7 +85,27 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<groups>${test.groups}</groups>
+					<excludedGroups>${test.excludedGroups}</excludedGroups>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- mvn test -Pperformance: only the performance tests (see io.daobab.demo.performance) -->
+		<profile>
+			<id>performance</id>
+			<properties>
+				<test.groups>performance</test.groups>
+				<test.excludedGroups></test.excludedGroups>
+			</properties>
+		</profile>
+	</profiles>
 
 </project>

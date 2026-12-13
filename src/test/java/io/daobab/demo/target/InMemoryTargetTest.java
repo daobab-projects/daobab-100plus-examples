@@ -5,6 +5,7 @@ import io.daobab.demo.dao.SakilaDataBase;
 import io.daobab.demo.dao.SakilaTables;
 import io.daobab.demo.dao.table.Category;
 import io.daobab.demo.dao.table.Film;
+import io.daobab.statement.condition.Order;
 import io.daobab.statement.function.FunctionWhispererBuffer;
 import io.daobab.target.buffer.single.Entities;
 import org.junit.jupiter.api.Test;
@@ -87,9 +88,13 @@ class InMemoryTargetTest implements SakilaTables, FunctionWhispererBuffer {
                 .orderAscBy(tabFilm.colTitle())
                 .limitBy(10, 5)
                 .findMany();
+        //the same order as one Order, which may serve several queries
+        var order = new Order().desc(tabFilm.colLength()).asc(tabFilm.colTitle());
+        var withAnOrder = films.select(tabFilm.colFilmId()).orderBy(order).limitBy(10, 5).findMany();
 
         assertEquals(5, fromMemory.size());
         assertEquals(fromDb.stream().map(Film::getFilmId).toList(), fromMemory.stream().map(Film::getFilmId).toList());
+        assertEquals(withAnOrder, fromMemory.stream().map(Film::getFilmId).toList());
     }
 
     @Test
