@@ -7,8 +7,8 @@ Built for **Daobab 1.9.0**, Java 21 and Spring Boot 4.
 ## Before the first run
 You need a JDK 21 or newer and Maven.
 
-Daobab 1.9.0 is not in Maven Central yet (the latest version there is 1.8.1). Until it is, install it in your local
-Maven repository from the sources of [daobab-core](https://github.com/daobab-projects/daobab-core), version 1.9.0
+Maven downloads Daobab from Maven Central. If it cannot find the version there, install it in your local Maven
+repository from the sources of [daobab-core](https://github.com/daobab-projects/daobab-core), with the same version
 in its pom.xml:
 
     mvn install -DskipTests             # in the daobab-core directory
