@@ -9,7 +9,8 @@ import io.daobab.demo.example.part_d.*;
 import io.daobab.demo.example.part_e.*;
 import io.daobab.error.DaobabSQLException;
 import io.daobab.error.MandatoryWhere;
-import io.daobab.error.SqlInjectionDetected;
+import io.daobab.error.RemoteDaobabException;
+import io.daobab.demo.dao.table.FilmText;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,11 +19,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SuppressWarnings("java:S2699")
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GlobalTest implements THelper {
     private final Logger log = LoggerFactory.getLogger("Test");
 
@@ -510,7 +513,10 @@ class GlobalTest implements THelper {
 
     @Test
     void testRemoteSecurityForbiddenEntities(){
-        validation(callExample(RemoteSecurityForbiddenEntities.class));
+        //SakilaEndpoint forbids reading PAYMENT: the remote target refuses the query
+        RemoteDaobabException refused = assertThrows(RemoteDaobabException.class,
+                () -> callExample(RemoteSecurityForbiddenEntities.class));
+        assertTrue(String.valueOf(refused.getMessage()).contains("PAYMENT"), refused.getMessage());
     }
 
     @Test
@@ -545,7 +551,9 @@ class GlobalTest implements THelper {
 
     @Test
     void testSqlInjectionProtection() {
-        assertThrows(SqlInjectionDetected.class, () -> callExample(SqlInjectionProtection.class));
+        //the values are bound as parameters: the injected SQL is stored as plain text and nothing of it runs
+        FilmText filmText = callExample(SqlInjectionProtection.class);
+        assertEquals(SqlInjectionProtection.MALICIOUS_DESCRIPTION, filmText.getDescription());
     }
 
     @Test

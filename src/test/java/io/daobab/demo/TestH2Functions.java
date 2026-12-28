@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class TestH2Functions implements SakilaTables, FunctionWhispererH2 {
 
 
@@ -58,10 +58,11 @@ class TestH2Functions implements SakilaTables, FunctionWhispererH2 {
 
     @Test
     void testInstr2(){
-        db.select(instr(tabFilm.colTitle(),"DIN",4).cast(String.class))
+        //INSTR gives the position of the text, a number
+        db.select(instr(tabFilm.colTitle(),"DIN",4))
                 .whereEqual(tabFilm.colID(), 1)
                 .findFirst()
-                .ifPresent(c->log.info(c));
+                .ifPresent(c->log.info(c.toString()));
     }
     @Test
     void testASCII(){

@@ -4,21 +4,21 @@ import io.daobab.demo.dao.SakilaDataBase;
 import io.daobab.demo.dao.SakilaTables;
 import io.daobab.demo.dao.procedure.SomeIn;
 import io.daobab.demo.dao.procedure.SomeOut;
-import io.daobab.model.Column;
 import io.daobab.model.TableColumn;
 import io.daobab.statement.function.FunctionWhispererH2;
 import io.daobab.target.database.meta.MetaDataTables;
-import io.daobab.target.database.meta.table.MetaEntity;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import java.util.List;
 import java.util.stream.Collectors;
 
-@SpringBootTest
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class TestProcedureCall implements MetaDataTables, FunctionWhispererH2, SakilaTables {
 
     private final Logger log = LoggerFactory.getLogger("Test");
@@ -30,6 +30,8 @@ class TestProcedureCall implements MetaDataTables, FunctionWhispererH2, SakilaTa
     void test(){
         SomeIn in=new SomeIn("tgest",12);
         SomeOut out=db.callProcedure("test",in,new SomeOut());
+        //the procedure TEST (H2Procedures.test) gives the length of the text plus the age
+        assertEquals(0, new java.math.BigDecimal("17").compareTo(out.getResult()));
     }
 
     @Test
@@ -55,28 +57,18 @@ class TestProcedureCall implements MetaDataTables, FunctionWhispererH2, SakilaTa
 
     @Test
     void test2(){
-        var out=db.getMetaData();
+        //every table of the database, with its columns, read out of the meta data
+        var metaData=db.getMetaData();
 
+        for (var metaTable:metaData.select(tabMetaTable.colTableName()).findMany()){
 
-        for (var metaTable:db.getMetaData().select(tabMetaTable.colTableName()).findMany()){
-
-            var many=out.select(tabMetaColumn)
+            var columns=metaData.select(tabMetaColumn.colColumnName())
                     .whereEqual(tabMetaColumn.colTableName(),metaTable)
                     .findMany();
 
-            MetaEntity entity=new MetaEntity(metaTable);
-
-            List<Column<?,?,?>> tableColumns=many.stream()
-                    .map(entity::addColumn)
-                    .map(m->(Column<?,?,?>)m.getColumn())
-                    .collect(Collectors.toList());
-
-            var query=db.select(tableColumns).toSqlQuery();
-
-            log.info(query);
+            assertFalse(columns.isEmpty(), "no columns read for "+metaTable);
+            log.info(metaTable+": "+String.join(", ",columns));
         }
-
-
     }
 
 

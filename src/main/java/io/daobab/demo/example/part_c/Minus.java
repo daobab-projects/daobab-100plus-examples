@@ -12,7 +12,9 @@ import java.util.List;
  * ---------------------------------------------------------
  * SQL Operator Minus
  * ---------------------------------------------------------
- * - Example haw to use 'minus'
+ * - Example how to use 'minus': the rows of the first query which the second one does not return
+ * - minus() is the Oracle name of the operator, except() the standard one. The example database runs in the MySQL
+ *   mode of H2 (see application.properties), which knows only the standard EXCEPT - so except() is used here
  */
 @Component
 public class Minus extends ServiceBase<List<Integer>> {
@@ -25,7 +27,7 @@ public class Minus extends ServiceBase<List<Integer>> {
     public List<Integer> call() {
         return db.select(tabFilmActor.colFilmId())
                 .whereLess(tabFilmActor.colFilmId(), 110)
-                .minus(db.select(tabFilmCategory.colFilmId())
+                .except(db.select(tabFilmCategory.colFilmId())
                         .whereGreater(tabFilmCategory.colFilmId(), 10))
                 .findMany();
 

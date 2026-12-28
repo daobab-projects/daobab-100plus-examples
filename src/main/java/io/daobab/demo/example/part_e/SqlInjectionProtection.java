@@ -11,22 +11,27 @@ import org.springframework.stereotype.Component;
  * SQL Injection Protection
  * ---------------------------------------------------------
  * - Daobab protection against SQLInjection
+ * - every value is sent to the database as a bound parameter of a prepared statement, never as a part of the SQL,
+ * so a value crafted to break out of the SQL is stored as it is - as plain text
  */
 @Component
-public class SqlInjectionProtection extends ServiceBase<Void> {
+public class SqlInjectionProtection extends ServiceBase<FilmText> {
+
+    public static final String MALICIOUS_DESCRIPTION = " ');  Drop table xxx; Select * from film where (film.title like '%a";
 
     public static void main(String[] args) {
         SpringApplication.run(DemoApplication.class, SqlInjectionProtection.class.getName());
     }
 
     @Override
-    public Void call() {
+    public FilmText call() {
         var t = tabFilmText;
-        var film = new FilmText()
+        new FilmText()
                 .setFilmId(1)
-                .setDescription(" ');  Drop table xxx; Select * from film where (film.title like '%a").update(db, t.colDescription());
-        return null;
+                .setDescription(MALICIOUS_DESCRIPTION)
+                .update(db, t.colDescription());
+
+        //the description holds the text exactly as given, nothing of it was executed
+        return db.select(t).whereEqual(t.colFilmId(), 1).findOne();
     }
-
-
 }

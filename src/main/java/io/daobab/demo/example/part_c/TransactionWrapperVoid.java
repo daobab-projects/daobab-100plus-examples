@@ -31,8 +31,9 @@ public class TransactionWrapperVoid extends ServiceBase<Void> {
                 .setLastUpdate(LocalDateTime.now())
                 .setName("test");
 
-        var anotherCat = db.select(tabCategory).whereEqual(tabCategory.colID(), 1).findOne();
-        anotherCat.setName("anotherName");
+        //an entity is immutable: a setter gives a changed copy
+        var anotherCat = db.select(tabCategory).whereEqual(tabCategory.colID(), 1).findOne()
+                .setName("anotherName");
 
         db.wrapTransaction(t -> {
             t.insert(cat).execute();

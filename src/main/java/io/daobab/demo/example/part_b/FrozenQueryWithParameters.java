@@ -7,7 +7,7 @@ import io.daobab.target.database.query.frozen.FrozenDataBaseQueryField;
 import org.springframework.boot.SpringApplication;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import java.util.List;
 
 import static io.daobab.target.database.query.frozen.DaoParam.param;
