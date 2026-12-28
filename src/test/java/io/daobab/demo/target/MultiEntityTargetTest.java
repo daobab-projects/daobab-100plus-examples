@@ -3,6 +3,8 @@ package io.daobab.demo.target;
 import io.daobab.demo.base.InMemoryFilm;
 import io.daobab.demo.dao.SakilaDataBase;
 import io.daobab.demo.dao.SakilaTables;
+import io.daobab.demo.dao.table.Actor;
+import io.daobab.demo.dao.table.FilmActor;
 import io.daobab.statement.function.FunctionWhispererBuffer;
 import io.daobab.target.buffer.multi.MultiEntityTarget;
 import org.junit.jupiter.api.Test;
@@ -94,5 +96,26 @@ class MultiEntityTargetTest implements SakilaTables, FunctionWhispererBuffer {
         assertFalse(fromCache.isEmpty());
         assertEquals(db.select(tabFilm.colTitle()).whereGreater(tabFilm.colLength(), 180).orderAscBy(tabFilm.colTitle()).findMany(),
                 fromCache);
+    }
+
+    @Test
+    void changesOfSeveralTables() {
+        var memory = new MultiEntityTarget(
+                db.findAll(tabActor).copy(),
+                db.findAll(tabFilmActor).copy());
+        int actors = memory.getEntities(tabActor).size();
+
+        //each query changes the entities of its table
+        memory.insert(new Actor().setActorId(10_000).setFirstName("NEW").setLastName("ACTOR")).execute();
+        memory.insert(new FilmActor().setActorId(10_000).setFilmId(1)).execute();
+        memory.update(tabActor.colLastName(), "RENAMED").whereEqual(tabActor.colActorId(), 1).execute();
+
+        assertEquals(actors + 1, memory.getEntities(tabActor).size());
+        //the new actor plays in the film 1
+        assertTrue(memory.select(tabActor.colLastName())
+                .join(tabFilmActor, tabActor.colActorId())
+                .whereEqual(tabFilmActor.colFilmId(), 1)
+                .findMany().contains("ACTOR"));
+        assertEquals("RENAMED", memory.select(tabActor.colLastName()).whereEqual(tabActor.colActorId(), 1).findOne());
     }
 }
