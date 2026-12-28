@@ -18,6 +18,16 @@ You may connect to the database browser right here: http://localhost:9000/h2
 The remote examples query the endpoint (/export/db) served by the running application itself, on the port it listens on.
 Run them through DemoApplication or by their main method - both start the web server. The tests start it on a random port.
 
+#How to run the examples on other database engines?
+The tests in io.daobab.demo.engine run the same entities and queries on H2, PostgreSQL, MySQL, Oracle and Microsoft SQL Server.
+Each engine but H2 starts in Docker (Testcontainers), so Docker has to be running. Without it, those tests are skipped.
+
+    mvn verify                          # the unit tests, then the engine tests (*IT)
+    mvn verify -Dit.test=PostgreSqlIT   # one engine only
+
+The images: postgres:17-alpine, mysql:8.4, gvenzl/oracle-free:23-slim-faststart (about 6.5 GB) and mcr.microsoft.com/mssql/server:2022-latest
+(the test accepts the SQL Server license). The first run downloads them.
+
 #Running on a Mac or Linux?
 By default, the project is designed to work withing a Windows environment.
 To change it, please modify the key <b>spring.datasource.url</b> into the application.properties file, so that the path would be correct.
