@@ -9,8 +9,8 @@ import org.testcontainers.oracle.OracleContainer;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The examples on Oracle. Paging is written with {@code ROWNUM}, and the next value of a sequence is read
- * {@code from dual}.
+ * The examples on Oracle. The first page is a {@code fetch first n rows only}, the next ones an
+ * {@code offset ... rows fetch next ... rows only}, and the next value of a sequence is read {@code from dual}.
  */
 @Testcontainers(disabledWithoutDocker = true)
 class OracleIT extends DatabaseEngineIT implements SequenceKeyContract {
@@ -30,9 +30,16 @@ class OracleIT extends DatabaseEngineIT implements SequenceKeyContract {
     }
 
     @Test
-    void pagingIsARowNumber() {
+    void theFirstPageIsAFetchFirst() {
         var query = db.select(tabFilm.colTitle()).orderAscBy(tabFilm.colTitle()).limitBy(5);
 
-        assertTrue(oneLine(query.toSqlQuery()).contains("ROWNUM <= 5"), query.toSqlQuery());
+        assertTrue(oneLine(query.toSqlQuery()).endsWith("fetch first 5 rows only"), query.toSqlQuery());
+    }
+
+    @Test
+    void theNextPagesAreAnOffsetAndAFetch() {
+        var query = db.select(tabFilm.colTitle()).orderAscBy(tabFilm.colTitle()).limitBy(10, 5);
+
+        assertTrue(oneLine(query.toSqlQuery()).endsWith("offset 10 rows fetch next 5 rows only"), query.toSqlQuery());
     }
 }
